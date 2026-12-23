@@ -1,7 +1,5 @@
-/* Goudy Bookletter 1911 ships in one weight with no italic;
-   bold (used for paper titles) is synthesized by the browser. */
 body {
-  font-family: "Goudy Bookletter 1911", Georgia, serif;
+  font-family: "Alegreya", Georgia, serif;
   font-size: 1.25rem;
   line-height: 1.5;
   max-width: 42rem;
