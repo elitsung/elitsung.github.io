@@ -29,17 +29,19 @@ img { max-width: 100%; height: auto; }
 p { margin: 0; }
 p + h3 { margin-top: 1rem; }
 
-.columns {
+.intro {
   display: flex;
   align-items: flex-start;
-  gap: 2.25rem;
+  gap: 1.75rem;
 }
-.columns > img { flex: none; }
-.columns > div { flex: 1; }
+/* Sized and offset to run from the top of the name to the last line's baseline. */
+.intro > img { flex: none; width: 100px; height: 100px; margin-top: 6px; }
+.intro > div { flex: 1; }
+.intro h1 { margin-bottom: 1.25rem; }
 .years { color: #666; white-space: nowrap; }
 
 @media (max-width: 40rem) {
   body { margin-top: 10vh; }
-  .columns { flex-direction: column; gap: 1.5rem; }
-  .columns > img { align-self: center; }
+  .intro { flex-direction: column; gap: 1.5rem; }
+  .intro > img { align-self: center; width: 128px; height: 128px; margin: 0; }
 }
