@@ -9,12 +9,7 @@
 </head>
 <body>
   <header>
-    <p class="site-title"><a href="/">{{ site.title }}</a></p>
-    <nav>
-      {% for item in site.data.nav %}
-      <a href="{{ item.url }}">{{ item.title }}</a>
-      {% endfor %}
-    </nav>
+    <h1>{{ site.title }}</h1>
   </header>
   <main>
     {{ content }}
