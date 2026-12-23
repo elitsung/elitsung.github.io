@@ -2,7 +2,10 @@
 layout: default
 ---
 
-Predoc at UC Berkeley
+<ul class="positions">
+  <li><span>Predoctoral Researcher, UC Berkeley</span> <span>2025–2027</span></li>
+  <li><span>B.A., Economics &amp; Mathematics, Yale College</span> <span>2021–2025</span></li>
+</ul>
 
 ## Works in progress
 
