@@ -5,14 +5,13 @@ body {
   font-size: 1.25rem;
   line-height: 1.5;
   max-width: 42rem;
-  margin: 2.5rem auto;
+  margin: 24vh auto 4rem;
   padding: 0 1.25rem;
   background: #fff;
   color: #111;
 }
 
-a { color: #2e6b4a; text-decoration: none; }
-a:hover { text-decoration: underline; }
+a { color: inherit; }
 
 h1, h2, h3 {
   font-weight: normal;
@@ -23,15 +22,14 @@ h2 {
   font-size: 1.5rem;
   margin: 2.5rem 0 1rem;
   padding-bottom: 0.25rem;
-  border-bottom: 1px solid #2e6b4a;
-  color: #2e6b4a;
+  border-bottom: 1px solid #111;
 }
 h3 { font-size: 1.25rem; font-weight: bold; margin: 0; }
 h3 + p { margin-top: 0; }
 
 img { max-width: 100%; height: auto; }
 
-header h1 { color: #2e6b4a; margin: 0 0 1rem; }
+header h1 { margin: 0 0 1rem; }
 
 .positions { list-style: none; margin: 0; padding: 0; }
 .positions li {
