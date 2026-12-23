@@ -1,5 +1,5 @@
-/* Goudy Bookletter 1911 ships in one weight with no italic,
-   so hierarchy comes from size rather than bold. */
+/* Goudy Bookletter 1911 ships in one weight with no italic;
+   bold (used for paper titles) is synthesized by the browser. */
 body {
   font-family: "Goudy Bookletter 1911", Georgia, serif;
   font-size: 1.25rem;
@@ -18,16 +18,27 @@ h1, h2, h3 {
   font-weight: normal;
   line-height: 1.25;
 }
-h1 { font-size: 1.8rem; }
-h2 { font-size: 1.5rem; margin-top: 2.25rem; }
-h3 { font-size: 1.25rem; margin-bottom: 0; }
+h1 { font-size: 2.2rem; }
+h2 {
+  font-size: 1.5rem;
+  margin: 2.5rem 0 1rem;
+  padding-bottom: 0.25rem;
+  border-bottom: 1px solid #2e6b4a;
+  color: #2e6b4a;
+}
+h3 { font-size: 1.25rem; font-weight: bold; margin: 0; }
 h3 + p { margin-top: 0; }
 
 img { max-width: 100%; height: auto; }
 
-header {
-  padding-bottom: 0.75rem;
-  margin-bottom: 2rem;
-  border-bottom: 1px solid #ccc;
+header h1 { color: #2e6b4a; margin: 0 0 1rem; }
+
+.positions { list-style: none; margin: 0; padding: 0; }
+.positions li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  column-gap: 1.5rem;
 }
-header h1 { color: #2e6b4a; margin: 0; }
+.positions li + li { margin-top: 0.25rem; }
+.positions span:last-child { color: #666; }
