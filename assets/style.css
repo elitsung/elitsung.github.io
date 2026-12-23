@@ -34,14 +34,16 @@ p + h3 { margin-top: 1rem; }
   align-items: flex-start;
   gap: 1.75rem;
 }
-/* Sized and offset to run from the top of the name to the last line's baseline. */
-.intro > img { flex: none; width: 100px; height: 100px; margin-top: 6px; }
+/* Sized and offset to match the text, from the top of the name to the bottom of the last line. */
+.intro > img { flex: none; width: 112px; height: 112px; margin-top: 3px; }
 .intro > div { flex: 1; }
-.intro h1 { margin-bottom: 1.25rem; }
+.intro h1 { font-size: 2.8rem; margin-bottom: 0.5rem; }
+.intro p { line-height: 1.7; }
 .years { color: #666; white-space: nowrap; }
 
 @media (max-width: 40rem) {
   body { margin-top: 10vh; }
   .intro { flex-direction: column; gap: 1.5rem; }
+  .intro p { line-height: 1.5; }
   .intro > img { align-self: center; width: 128px; height: 128px; margin: 0; }
 }
