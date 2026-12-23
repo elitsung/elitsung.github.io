@@ -2,16 +2,19 @@
 layout: default
 ---
 
-<img class="headshot" src="/assets/headshot.jpg" alt="Eli Tsung" width="128" height="128">
+<div class="columns">
+<img src="/assets/headshot.jpg" alt="Eli Tsung" width="150" height="150">
+<div markdown="1">
 
 # Eli Tsung
 
-<ul class="positions">
-  <li><span>Predoctoral Researcher, UC Berkeley</span> <span>2025–2027</span></li>
-  <li><span>B.A., Economics &amp; Mathematics, Yale College</span> <span>2021–2025</span></li>
-</ul>
+Predoctoral Researcher, UC Berkeley, <span class="years">2025–2027</span><br>
+B.A., Economics & Mathematics, Yale College, <span class="years">2021–2025</span>
 
 ## Works in progress
 
 ### The Costs of False Positives
 with Luigi Butera, Na'ama Shenhav, and Dmitry Taubinsky
+
+</div>
+</div>
