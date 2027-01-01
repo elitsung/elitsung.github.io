@@ -35,6 +35,8 @@
     <tr class="se"><th scope="row"></th><td>(569)</td><td>(1,634)</td></tr>
     <tr><th scope="row">High temp. (10°F)</th><td>253<span class="stars"></span></td><td>1,227<span class="stars"></span></td></tr>
     <tr class="se"><th scope="row"></th><td>(260)</td><td>(975)</td></tr>
+    <tr><th scope="row">Constant</th><td>9,391<span class="stars">***</span></td><td>10,666<span class="stars">***</span></td></tr>
+    <tr class="se"><th scope="row"></th><td>(1,155)</td><td>(2,227)</td></tr>
     <tr class="rule"><th scope="row">Month fixed effects</th><td>Yes</td><td>Yes</td></tr>
     <tr><th scope="row">Days of week equal, <i>p</i></th><td>&lt;0.001</td><td>0.274</td></tr>
     <tr><th scope="row">Mean daily steps</th><td>5,482</td><td>8,443</td></tr>
@@ -47,7 +49,7 @@
   </tbody>
 </table>
 <div class="notes">
-  <p>OLS with HC3 standard errors in parentheses. Each estimate is relative to its omitted category: Monday, non-holidays, the Bay Area or dry days. Holidays are the 11 US federal holidays. * <i>p</i> &lt; 0.10, ** <i>p</i> &lt; 0.05, *** <i>p</i> &lt; 0.01.</p>
+  <p>OLS with HC3 standard errors in parentheses. Each estimate is relative to its omitted category: Monday, non-holidays, the Bay Area or dry days. Holidays are the 11 US federal holidays. The constant is the predicted steps for a dry, non-holiday Monday in January in the Bay Area with a high of 60°F. * <i>p</i> &lt; 0.10, ** <i>p</i> &lt; 0.05, *** <i>p</i> &lt; 0.01.</p>
   <p>The cutoff is the date that best splits the year into two average step levels, controlling for day of week. Steps drop on April 8 (90% interval: April 1 to April 21), from 8,443 a day to 4,410.</p>
   <p>The holiday estimate in the second column rests on 3 days, one of them January 19 at 24,921 steps. Without that day it is −4,313 (2,473).</p>
   <p>Locations come from flights, so trips by car or train count as Bay Area. Weather is for wherever I was that day, from <a href="https://open-meteo.com/">Open-Meteo</a>. A rain or snow day has at least 1 mm.</p>

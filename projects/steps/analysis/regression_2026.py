@@ -34,7 +34,7 @@ df = df.merge(pd.read_csv(HERE / "covariates_2026.csv", parse_dates=["date"]), o
 df["carbondale"] = (df.location == "Carbondale").astype(int)
 df["other"] = (df.location == "Other").astype(int)
 df["wet"] = (df.precip_mm >= 1).astype(int)
-df["high10"] = df.high_f / 10
+df["high10"] = (df.high_f - 60) / 10  # centered at 60F so the constant describes a realistic day
 assert len(df) == n == 365 and df.holiday.sum() == 11 and df.notna().all().all()
 
 
@@ -122,6 +122,7 @@ terms = [("Monday", None)] + [(d, f"C(dow)[T.{i}]") for i, d in enumerate(DAYS, 
     ("Dry day", None),
     ("Rain or snow", "wet"),
     ("High temp. (10\u00b0F)", "high10"),
+    ("Constant", "Intercept"),
 ]
 body = []
 for label, term in terms:
@@ -155,7 +156,7 @@ html = f"""<h1>Regression Analysis, 2026</h1>
   </tbody>
 </table>
 <div class="notes">
-  <p>OLS with HC3 standard errors in parentheses. Each estimate is relative to its omitted category: Monday, non-holidays, the Bay Area or dry days. Holidays are the 11 US federal holidays. * <i>p</i> &lt; 0.10, ** <i>p</i> &lt; 0.05, *** <i>p</i> &lt; 0.01.</p>
+  <p>OLS with HC3 standard errors in parentheses. Each estimate is relative to its omitted category: Monday, non-holidays, the Bay Area or dry days. Holidays are the 11 US federal holidays. The constant is the predicted steps for a dry, non-holiday Monday in January in the Bay Area with a high of 60\u00b0F. * <i>p</i> &lt; 0.10, ** <i>p</i> &lt; 0.05, *** <i>p</i> &lt; 0.01.</p>
   <p>The cutoff is the date that best splits the year into two average step levels, controlling for day of week. Steps drop on {day(df.date[k])} (90% interval: {day(lo)} to {day(hi)}), from {num(y[:k].mean())} a day to {num(y[k:].mean())}.</p>
   <p>The holiday estimate in the second column rests on {int(early.holiday.sum())} days, one of them {day(top.date)} at {num(top.steps)} steps. Without that day it is {num(without_top.params["holiday"])} ({num(without_top.bse["holiday"])}).</p>
   <p>Locations come from flights, so trips by car or train count as Bay Area. Weather is for wherever I was that day, from <a href="https://open-meteo.com/">Open-Meteo</a>. A rain or snow day has at least 1 mm.</p>
