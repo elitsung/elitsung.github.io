@@ -642,12 +642,15 @@
         displayMetric('month-metric', `Deficit in ${monthName}`, balance(monthData));
       }
 
-      // Week starts Sunday and can span two years, so look across all of them
-      const weekStart = new Date(now.getFullYear(), now.getMonth(), now.getDate() - now.getDay());
-      const weekData = Object.values(dataByYear).flat().filter(d => d.date >= weekStart && d.date <= now);
+      // Weeks are 7-day blocks from Jan 1. The 52nd runs through Dec 31, so it has
+      // the year's 1-2 leftover days and no week crosses into another year.
+      const today = new Date(year, now.getMonth(), now.getDate());
+      const dayOfYear = Math.round((today - new Date(year, 0, 1)) / 86400000);
+      const week = Math.min(Math.floor(dayOfYear / 7), 51);
+      const weekStart = new Date(year, 0, 1 + week * 7);
+      const weekEnd = week === 51 ? new Date(year, 11, 31) : new Date(year, 0, 7 + week * 7);
+      const weekData = yearData.filter(d => d.date >= weekStart && d.date <= weekEnd);
       if (weekData.length > 0) {
-        const weekEnd = new Date(weekStart);
-        weekEnd.setDate(weekStart.getDate() + 6);
         const weekRange = `${weekStart.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} - ${weekEnd.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}`;
         displayMetric('week-metric', 'Deficit This Week', balance(weekData), weekRange);
       }
