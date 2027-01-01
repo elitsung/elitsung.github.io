@@ -112,8 +112,10 @@ def row(label, cells, cls=""):
     return f'    <tr{attr}><th scope="row">{label}</th>{tds}</tr>'
 
 
-terms = [(d, f"C(dow)[T.{i}]") for i, d in enumerate(DAYS, 1)] + [
+# None marks an omitted category, shown for reference
+terms = [("Monday", None)] + [(d, f"C(dow)[T.{i}]") for i, d in enumerate(DAYS, 1)] + [
     ("Holiday", "holiday"),
+    ("Location: Bay Area", None),
     ("Location: Carbondale", "carbondale"),
     ("Location: Other", "other"),
     ("Rain or snow", "wet"),
@@ -121,6 +123,9 @@ terms = [(d, f"C(dow)[T.{i}]") for i, d in enumerate(DAYS, 1)] + [
 ]
 body = []
 for label, term in terms:
+    if term is None:
+        body.append(row(label, ["omitted"] * len(models), "omitted"))
+        continue
     body.append(row(label, [num(m.params[term]) + stars(m.pvalues[term]) if term in m.params else "\u2013" for m in models]))
     body.append(row("", [f"({num(m.bse[term])})" if term in m.params else "" for m in models], "se"))
 joint = ", ".join(f"C(dow)[T.{i}] = 0" for i in range(1, 7))
@@ -146,7 +151,7 @@ html = f"""<h1>Regression Analysis, 2026</h1>
   </tbody>
 </table>
 <div class="notes">
-  <p>OLS with HC3 standard errors in parentheses. Days of the week are relative to Monday, and locations to the Bay Area. Holidays are the 11 US federal holidays. * <i>p</i> &lt; 0.10, ** <i>p</i> &lt; 0.05, *** <i>p</i> &lt; 0.01.</p>
+  <p>OLS with HC3 standard errors in parentheses. Monday and the Bay Area are the omitted categories, so the other days and locations are relative to them. Holidays are the 11 US federal holidays. * <i>p</i> &lt; 0.10, ** <i>p</i> &lt; 0.05, *** <i>p</i> &lt; 0.01.</p>
   <p>The cutoff is the date that best splits the year into two average step levels, controlling for day of week. Steps drop on {day(df.date[k])} (90% interval: {day(lo)} to {day(hi)}), from {num(y[:k].mean())} a day to {num(y[k:].mean())}.</p>
   <p>The holiday estimate in the second column rests on {int(early.holiday.sum())} days, one of them {day(top.date)} at {num(top.steps)} steps. Without that day it is {num(without_top.params["holiday"])} ({num(without_top.bse["holiday"])}).</p>
   <p>Locations come from flights, so trips by car or train count as Bay Area. Weather is for wherever I was that day, from <a href="https://open-meteo.com/">Open-Meteo</a>. A rain or snow day has at least 1 mm.</p>

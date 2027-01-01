@@ -62,8 +62,7 @@
       pointer-events: none;
       position: absolute;
       top: calc(100% + 2px);
-      left: 50%;
-      transform: translateX(-50%);
+      left: 0;
       z-index: 1;
       background-color: #fff;
       border: 1px solid rgba(0, 0, 0, 0.15);
@@ -76,10 +75,15 @@
     .submenu button[aria-current] {
       text-decoration: underline;
     }
-    .year-tab:hover .submenu,
     .year-tab:has(:focus-visible) .submenu {
       opacity: 1;
       pointer-events: auto;
+    }
+    @media (hover: hover) {
+      .year-tab:hover .submenu {
+        opacity: 1;
+        pointer-events: auto;
+      }
     }
     /* No hover on touch screens: show the open year's submenu under the tabs */
     @media (hover: none) {
@@ -92,8 +96,12 @@
         opacity: 1;
         pointer-events: auto;
       }
+      #year-tabs .submenu button {
+        min-height: 44px;
+        padding: 0.5rem;
+      }
       #year-tabs:has(.active .submenu) {
-        padding-bottom: 2.5rem;
+        padding-bottom: 44px;
       }
     }
 
@@ -142,6 +150,10 @@
     #subpage .stars {
       display: inline-block;
       width: 0;
+    }
+    #subpage .omitted td {
+      color: #666;
+      font-style: italic;
     }
     #subpage .se td {
       color: #666;
@@ -331,7 +343,19 @@
       button.setAttribute('aria-current', 'page');
       const open = button.closest('.year-tab');
       document.querySelectorAll('.year-tab').forEach(tab => tab.classList.toggle('active', tab === open));
+      fitSubmenus();
     }
+
+    // Submenus line up with the left of their year, unless that runs off the screen
+    function fitSubmenus() {
+      document.querySelectorAll('.submenu').forEach(submenu => {
+        submenu.style.left = '';
+        const overflow = submenu.getBoundingClientRect().right - (document.documentElement.clientWidth - 8);
+        if (overflow > 0) submenu.style.left = `${-overflow}px`;
+      });
+    }
+    window.addEventListener('resize', fitSubmenus);
+    document.fonts.ready.then(fitSubmenus);
 
     function showYear(year) {
       document.getElementById('subpage').hidden = true;
