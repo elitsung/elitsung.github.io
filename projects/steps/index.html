@@ -25,9 +25,34 @@
       padding: 2rem 1rem;
       box-sizing: border-box;
     }
+    #year-tabs {
+      text-align: center;
+      padding-top: 1.5rem;
+    }
+    #year-tabs button {
+      background: none;
+      border: none;
+      border-bottom: 2px solid transparent;
+      color: #666;
+      cursor: pointer;
+      font-family: "Alegreya", Georgia, serif;
+      font-size: 1.2rem;
+      margin: 0 0.5rem;
+      padding: 0.25rem 0.5rem;
+    }
+    #year-tabs button:hover {
+      color: #111;
+    }
+    #year-tabs button[aria-selected="true"] {
+      border-bottom-color: #111;
+      color: #111;
+    }
     .metric {
       font-size: 1.2rem;
       margin: 0.5rem 0;
+    }
+    .metric:empty {
+      display: none;
     }
     .week-subtitle {
       font-size: 0.9rem;
@@ -225,8 +250,12 @@
   </style>
 </head>
 <body>
-  <div id="main-content">
+  <div id="year-tabs" role="tablist" aria-label="Year"></div>
+
+  <div id="main-content" role="tabpanel">
     <div class="metric" id="year-metric">Loading...</div>
+    <div class="metric" id="average-metric"></div>
+    <div class="metric" id="needed-metric"></div>
     <div class="metric" id="month-metric">Loading...</div>
     <div class="metric" id="week-metric">Loading...</div>
 
@@ -512,25 +541,35 @@
   <script>
     const DAILY_GOAL = 10000;
 
+    // One tab per year, newest first; the first is the default.
+    // To start a new year, add steps_YYYY.csv and put the year at the front.
+    const YEARS = [2027, 2026];
+
+    const dataByYear = {};
+    let chart = null;
+
+    function parseSteps(text) {
+      // Parse CSV (skip header)
+      return text.trim().split('\n').slice(1).map(line => {
+        const [date, steps] = line.split(',');
+        // Parse date as local time to avoid timezone issues
+        const [year, month, day] = date.split('-').map(Number);
+        return {
+          date: new Date(year, month - 1, day),
+          steps: parseInt(steps)
+        };
+      }).filter(entry => !isNaN(entry.steps));
+    }
+
     async function loadStepData() {
       try {
-        const response = await fetch('steps_data.csv');
-        const text = await response.text();
-        const lines = text.trim().split('\n');
-
-        // Parse CSV (skip header)
-        const data = lines.slice(1).map(line => {
-          const [date, steps] = line.split(',');
-          // Parse date as local time to avoid timezone issues
-          const [year, month, day] = date.split('-').map(Number);
-          return {
-            date: new Date(year, month - 1, day),
-            steps: parseInt(steps)
-          };
-        }).filter(entry => !isNaN(entry.steps));
-
-        calculateDeficits(data);
-        createCumulativeChart(data);
+        await Promise.all(YEARS.map(async year => {
+          const response = await fetch(`steps_${year}.csv`);
+          if (!response.ok) throw new Error(`steps_${year}.csv: ${response.status}`);
+          dataByYear[year] = parseSteps(await response.text());
+        }));
+        createTabs();
+        showYear(YEARS[0]);
       } catch (error) {
         console.error('Error loading step data:', error);
         document.getElementById('year-metric').textContent = 'Error loading data';
@@ -539,52 +578,79 @@
       }
     }
 
-    function calculateDeficits(data) {
+    function createTabs() {
+      const tabs = document.getElementById('year-tabs');
+      YEARS.forEach(year => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.textContent = year;
+        button.dataset.year = year;
+        button.setAttribute('role', 'tab');
+        button.addEventListener('click', () => showYear(year));
+        tabs.appendChild(button);
+      });
+    }
+
+    function showYear(year) {
+      document.querySelectorAll('#year-tabs button').forEach(button => {
+        button.setAttribute('aria-selected', String(Number(button.dataset.year) === year));
+      });
+      showMetrics(year);
+      createCumulativeChart(dataByYear[year]);
+    }
+
+    // Steps above (+) or below (-) goal, counting only days with data
+    function balance(data) {
+      return data.reduce((sum, d) => sum + d.steps - DAILY_GOAL, 0);
+    }
+
+    function showMetrics(year) {
       const now = new Date();
-      const yearStart = new Date(now.getFullYear(), 0, 1);
-      const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
+      const yearData = dataByYear[year];
+      const isCurrentYear = year === now.getFullYear();
 
-      // Get start of week (Sunday)
-      const weekStart = new Date(now);
-      weekStart.setDate(now.getDate() - now.getDay());
-      weekStart.setHours(0, 0, 0, 0);
+      ['average', 'needed', 'month', 'week'].forEach(name => {
+        document.getElementById(`${name}-metric`).innerHTML = '';
+      });
 
-      // Filter data by period
-      const yearData = data.filter(d => d.date >= yearStart && d.date <= now);
-      const monthData = data.filter(d => d.date >= monthStart && d.date <= now);
-      const weekData = data.filter(d => d.date >= weekStart && d.date <= now);
+      if (yearData.length === 0) {
+        document.getElementById('year-metric').textContent = `No steps logged for ${year} yet`;
+      } else {
+        const latest = yearData.reduce((a, b) => (b.date > a.date ? b : a));
+        displayMetric('year-metric', `Step Deficit in ${year}`, balance(yearData), null,
+          isCurrentYear ? latest.steps - DAILY_GOAL : null);
 
-      // Count actual days with data (not calendar days elapsed)
-      const daysInYear = yearData.length;
-      const daysInMonth = monthData.length;
-      const daysInWeek = weekData.length;
+        const average = DAILY_GOAL + balance(yearData) / yearData.length;
+        document.getElementById('average-metric').textContent =
+          `Average daily steps in ${year}: ${Math.round(average).toLocaleString()}`;
 
-      // Calculate totals
-      const yearSteps = yearData.reduce((sum, d) => sum + d.steps, 0);
-      const monthSteps = monthData.reduce((sum, d) => sum + d.steps, 0);
-      const weekSteps = weekData.reduce((sum, d) => sum + d.steps, 0);
+        // Average over the days after the latest entry that would bring the year to goal
+        const daysLeft = Math.round((new Date(year, 11, 31) - latest.date) / 86400000);
+        if (isCurrentYear && daysLeft > 0) {
+          const needed = Math.max(0, Math.ceil(DAILY_GOAL - balance(yearData) / daysLeft));
+          document.getElementById('needed-metric').textContent =
+            `Average needed from here to reach ${DAILY_GOAL.toLocaleString()} for ${year}: ${needed.toLocaleString()}`;
+        }
+      }
 
-      // Calculate deficits (negative means deficit, positive means surplus)
-      const yearDeficit = yearSteps - (DAILY_GOAL * daysInYear);
-      const monthDeficit = monthSteps - (DAILY_GOAL * daysInMonth);
-      const weekDeficit = weekSteps - (DAILY_GOAL * daysInWeek);
+      // Month and week only make sense for the year in progress
+      if (!isCurrentYear) return;
 
-      // Calculate today's delta (most recent data point)
-      const sortedData = [...data].sort((a, b) => b.date - a.date);
-      const todayDelta = sortedData.length > 0 ? sortedData[0].steps - DAILY_GOAL : 0;
+      const monthData = yearData.filter(d => d.date.getMonth() === now.getMonth());
+      if (monthData.length > 0) {
+        const monthName = now.toLocaleDateString('en-US', { month: 'long' });
+        displayMetric('month-metric', `Deficit in ${monthName}`, balance(monthData));
+      }
 
-      // Get month name for display
-      const monthName = now.toLocaleDateString('en-US', { month: 'long' });
-
-      // Get week date range for subtitle
-      const weekEnd = new Date(weekStart);
-      weekEnd.setDate(weekStart.getDate() + 6);
-      const weekRange = `${weekStart.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} - ${weekEnd.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}`;
-
-      // Display results
-      displayMetric('year-metric', 'Step Deficit in 2026', yearDeficit, null, todayDelta);
-      displayMetric('month-metric', `Deficit in ${monthName}`, monthDeficit);
-      displayMetric('week-metric', 'Deficit This Week', weekDeficit, weekRange);
+      // Week starts Sunday and can span two years, so look across all of them
+      const weekStart = new Date(now.getFullYear(), now.getMonth(), now.getDate() - now.getDay());
+      const weekData = Object.values(dataByYear).flat().filter(d => d.date >= weekStart && d.date <= now);
+      if (weekData.length > 0) {
+        const weekEnd = new Date(weekStart);
+        weekEnd.setDate(weekStart.getDate() + 6);
+        const weekRange = `${weekStart.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} - ${weekEnd.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}`;
+        displayMetric('week-metric', 'Deficit This Week', balance(weekData), weekRange);
+      }
     }
 
     function displayMetric(elementId, label, value, subtitle = null, todayDelta = null) {
@@ -632,9 +698,13 @@
       // Sort data by date
       const sortedData = [...data].sort((a, b) => a.date - b.date);
 
+      if (chart) {
+        chart.destroy();
+        chart = null;
+      }
+      document.getElementById('chart-container').hidden = sortedData.length === 0;
       if (sortedData.length === 0) return;
 
-      const startDate = sortedData[0].date;
       const labels = [];
       const fullDateLabels = []; // Store full date labels for tooltip
       const actualCumulative = [];
@@ -660,7 +730,7 @@
       });
 
       const ctx = document.getElementById('steps-chart').getContext('2d');
-      new Chart(ctx, {
+      chart = new Chart(ctx, {
         type: 'line',
         data: {
           labels: labels,
