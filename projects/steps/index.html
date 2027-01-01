@@ -26,6 +26,9 @@
       padding: 2rem 1rem;
       box-sizing: border-box;
     }
+    [hidden] {
+      display: none !important;
+    }
     #year-tabs {
       text-align: center;
       padding-top: 1.5rem;
@@ -33,20 +36,121 @@
     #year-tabs button {
       background: none;
       border: none;
-      border-bottom: 2px solid transparent;
       color: #666;
       cursor: pointer;
       font-family: "Alegreya", Georgia, serif;
       font-size: 1.2rem;
-      margin: 0 0.5rem;
       padding: 0.25rem 0.5rem;
     }
-    #year-tabs button:hover {
+    #year-tabs button:hover,
+    #year-tabs .active > button,
+    #year-tabs button[aria-current] {
       color: #111;
     }
-    #year-tabs button[aria-selected="true"] {
+    .year-tab {
+      display: inline-block;
+      position: relative;
+      margin: 0 0.5rem;
+      border-bottom: 2px solid transparent;
+    }
+    .year-tab.active {
       border-bottom-color: #111;
-      color: #111;
+    }
+    /* Hidden with opacity, not display, so the keyboard can reach it */
+    .submenu {
+      opacity: 0;
+      pointer-events: none;
+      position: absolute;
+      top: calc(100% + 2px);
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 1;
+      background-color: #fff;
+      border: 1px solid rgba(0, 0, 0, 0.15);
+    }
+    #year-tabs .submenu button {
+      font-size: 1rem;
+      padding: 0.5rem 1rem;
+      white-space: nowrap;
+    }
+    .submenu button[aria-current] {
+      text-decoration: underline;
+    }
+    .year-tab:hover .submenu,
+    .year-tab:has(:focus-visible) .submenu {
+      opacity: 1;
+      pointer-events: auto;
+    }
+    /* No hover on touch screens: show the open year's submenu under the tabs */
+    @media (hover: none) {
+      .submenu {
+        display: none;
+        border: none;
+      }
+      .year-tab.active .submenu {
+        display: block;
+        opacity: 1;
+        pointer-events: auto;
+      }
+      #year-tabs:has(.active .submenu) {
+        padding-bottom: 2.5rem;
+      }
+    }
+
+    /* Subpages */
+    #subpage {
+      max-width: 560px;
+      margin: 0 auto;
+      padding: 3rem 1rem;
+    }
+    #subpage h1 {
+      font-size: 1.6rem;
+      font-weight: 400;
+      margin: 0 0 1.5rem;
+      text-align: center;
+    }
+    #subpage table {
+      width: 100%;
+      border-collapse: collapse;
+      border-top: 2px solid #111;
+      border-bottom: 2px solid #111;
+      font-variant-numeric: lining-nums tabular-nums;
+    }
+    #subpage caption {
+      color: #666;
+      padding-bottom: 0.5rem;
+    }
+    #subpage th,
+    #subpage td {
+      font-weight: 400;
+      padding: 0.3rem 0.25rem 0;
+      text-align: right;
+    }
+    #subpage tbody th {
+      text-align: left;
+    }
+    #subpage thead th,
+    #subpage thead td {
+      border-bottom: 1px solid #111;
+      padding-bottom: 0.3rem;
+      white-space: nowrap;
+    }
+    #subpage .se td {
+      color: #666;
+      padding-top: 0;
+    }
+    #subpage .rule th,
+    #subpage .rule td {
+      border-top: 1px solid #111;
+    }
+    #subpage tbody tr:last-child > * {
+      padding-bottom: 0.3rem;
+    }
+    #subpage .notes {
+      color: #444;
+      font-size: 0.95rem;
+      line-height: 1.35;
+      margin-top: 1rem;
     }
     .metric {
       font-size: 1.2rem;
@@ -125,9 +229,9 @@
   </style>
 </head>
 <body>
-  <div id="year-tabs" role="tablist" aria-label="Year"></div>
+  <nav id="year-tabs" aria-label="Year"></nav>
 
-  <div id="main-content" role="tabpanel">
+  <div id="main-content">
     <div class="metric" id="year-metric">Loading...</div>
     <div class="metric" id="average-metric"></div>
     <div class="metric" id="needed-metric"></div>
@@ -139,12 +243,19 @@
     </div>
   </div>
 
+  <div id="subpage" hidden></div>
+
   <script>
     const DAILY_GOAL = 10000;
 
     // One tab per year, newest first; the first is the default.
     // To start a new year, add steps_YYYY.csv and put the year at the front.
     const YEARS = [2027, 2026];
+
+    // Extra pages in a year's submenu, each an HTML fragment in this folder
+    const SUBPAGES = {
+      2026: [{ label: 'Regression Analysis', file: 'regression_2026.html' }]
+    };
 
     const dataByYear = {};
     let chart = null;
@@ -170,7 +281,7 @@
           dataByYear[year] = parseSteps(await response.text());
         }));
         createTabs();
-        showYear(YEARS[0]);
+        document.querySelector('#year-tabs button').click();
       } catch (error) {
         console.error('Error loading step data:', error);
         document.getElementById('year-metric').textContent = 'Error loading data';
@@ -179,25 +290,63 @@
       }
     }
 
+    function createButton(label, onClick) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = label;
+      button.addEventListener('click', () => {
+        markCurrent(button);
+        onClick();
+      });
+      return button;
+    }
+
     function createTabs() {
-      const tabs = document.getElementById('year-tabs');
       YEARS.forEach(year => {
-        const button = document.createElement('button');
-        button.type = 'button';
-        button.textContent = year;
-        button.dataset.year = year;
-        button.setAttribute('role', 'tab');
-        button.addEventListener('click', () => showYear(year));
-        tabs.appendChild(button);
+        const tab = document.createElement('div');
+        tab.className = 'year-tab';
+        tab.appendChild(createButton(year, () => showYear(year)));
+        if (SUBPAGES[year]) {
+          const submenu = document.createElement('div');
+          submenu.className = 'submenu';
+          SUBPAGES[year].forEach(page => {
+            submenu.appendChild(createButton(page.label, () => showSubpage(page)));
+          });
+          tab.appendChild(submenu);
+        }
+        document.getElementById('year-tabs').appendChild(tab);
       });
     }
 
+    function markCurrent(button) {
+      document.querySelectorAll('#year-tabs button').forEach(b => b.removeAttribute('aria-current'));
+      button.setAttribute('aria-current', 'page');
+      const open = button.closest('.year-tab');
+      document.querySelectorAll('.year-tab').forEach(tab => tab.classList.toggle('active', tab === open));
+    }
+
     function showYear(year) {
-      document.querySelectorAll('#year-tabs button').forEach(button => {
-        button.setAttribute('aria-selected', String(Number(button.dataset.year) === year));
-      });
+      document.getElementById('subpage').hidden = true;
+      document.getElementById('main-content').hidden = false;
       showMetrics(year);
       createCumulativeChart(dataByYear[year]);
+    }
+
+    async function showSubpage(page) {
+      const subpage = document.getElementById('subpage');
+      document.getElementById('main-content').hidden = true;
+      subpage.hidden = false;
+      if (subpage.dataset.file === page.file) return;
+      subpage.textContent = 'Loading...';
+      try {
+        const response = await fetch(page.file);
+        if (!response.ok) throw new Error(`${page.file}: ${response.status}`);
+        subpage.innerHTML = await response.text();
+        subpage.dataset.file = page.file;
+      } catch (error) {
+        console.error('Error loading page:', error);
+        subpage.textContent = 'Error loading page';
+      }
     }
 
     // Steps above (+) or below (-) goal, counting only days with data
