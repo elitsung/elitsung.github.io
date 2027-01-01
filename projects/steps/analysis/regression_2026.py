@@ -127,6 +127,7 @@ body = []
 for label, term in terms:
     if term is None:
         body.append(row(label, ["omitted"] * len(models), "omitted"))
+        body.append(row("", ["&nbsp;"] * len(models), "se"))  # keeps the row spacing even
         continue
     body.append(row(label, [num(m.params[term]) + stars(m.pvalues[term]) if term in m.params else "\u2013" for m in models]))
     body.append(row("", [f"({num(m.bse[term])})" if term in m.params else "" for m in models], "se"))
@@ -138,7 +139,8 @@ stats = [
     row("<i>R</i>\u00b2", [num(m.rsquared, 2) for m in models]),
     row("Adjusted <i>R</i>\u00b2", [num(m.rsquared_adj, 2) for m in models]),
     row("Holidays in sample", [int(s.holiday.sum()) for s in samples]),
-    row("Carbondale / Other days", [f"{s.carbondale.sum()} / {s.other.sum()}" for s in samples]),
+    row("Days in Carbondale", [int(s.carbondale.sum()) for s in samples]),
+    row("Days in Other", [int(s.other.sum()) for s in samples]),
     row("Days", [len(s) for s in samples]),
 ]
 nl = "\n"

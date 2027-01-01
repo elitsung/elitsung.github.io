@@ -85,23 +85,37 @@
         pointer-events: auto;
       }
     }
-    /* No hover on touch screens: show the open year's submenu under the tabs */
+    /* No hover on touch screens: show a year's pages as a second row of tabs */
+    #subtabs {
+      display: none;
+    }
     @media (hover: none) {
       .submenu {
         display: none;
+      }
+      #subtabs:not(:empty) {
+        display: flex;
+        justify-content: center;
+        margin: 0 1rem;
+        border-top: 1px solid rgba(0, 0, 0, 0.12);
+        border-bottom: 1px solid rgba(0, 0, 0, 0.12);
+      }
+      /* Equal widths, so nothing moves when the bold label changes */
+      #subtabs button {
+        flex: 0 1 11rem;
+        background: none;
         border: none;
-      }
-      .year-tab.active .submenu {
-        display: block;
-        opacity: 1;
-        pointer-events: auto;
-      }
-      #year-tabs .submenu button {
+        color: #666;
+        cursor: pointer;
+        font-family: "Alegreya", Georgia, serif;
+        font-size: 1rem;
         min-height: 44px;
-        padding: 0.5rem;
+        padding: 0;
+        white-space: nowrap;
       }
-      #year-tabs:has(.active .submenu) {
-        padding-bottom: 44px;
+      #subtabs button[aria-current] {
+        color: #111;
+        font-weight: 700;
       }
     }
 
@@ -136,6 +150,7 @@
     }
     #subpage tbody th {
       text-align: left;
+      white-space: nowrap;
     }
     #subpage thead th,
     #subpage thead td {
@@ -163,6 +178,7 @@
     #subpage .rule td {
       border-top: 1px solid #111;
     }
+    #subpage tbody tr:has(+ .rule) > *,
     #subpage tbody tr:last-child > * {
       padding-bottom: 0.3rem;
     }
@@ -217,6 +233,23 @@
       font-size: 2.0rem;
     }
 
+    @media (hover: none) {
+      #subpage {
+        padding-top: 1.75rem;
+      }
+    }
+
+    /* Very small phones: keep each label on one line */
+    @media (max-width: 380px) {
+      #subpage table {
+        font-size: 0.85rem;
+      }
+      #subpage tr > :not(:first-child) {
+        padding-left: 0;
+        padding-right: 1.1rem;
+      }
+    }
+
     /* Phones */
     @media (max-width: 600px) {
       #year-tabs {
@@ -250,6 +283,7 @@
 </head>
 <body>
   <nav id="year-tabs" aria-label="Year"></nav>
+  <nav id="subtabs" aria-label="Pages for this year"></nav>
 
   <div id="main-content">
     <div class="metric" id="year-metric">Loading...</div>
@@ -280,6 +314,11 @@
     const dataByYear = {};
     let chart = null;
 
+    // GitHub Pages lets browsers reuse files for 10 minutes; always check for a newer one
+    function fetchLatest(file) {
+      return fetch(file, { cache: 'no-cache' });
+    }
+
     function parseSteps(text) {
       // Parse CSV (skip header)
       return text.trim().split('\n').slice(1).map(line => {
@@ -296,12 +335,12 @@
     async function loadStepData() {
       try {
         await Promise.all(YEARS.map(async year => {
-          const response = await fetch(`steps_${year}.csv`);
+          const response = await fetchLatest(`steps_${year}.csv`);
           if (!response.ok) throw new Error(`steps_${year}.csv: ${response.status}`);
           dataByYear[year] = parseSteps(await response.text());
         }));
         createTabs();
-        document.querySelector('#year-tabs button').click();
+        show(YEARS[0]);
       } catch (error) {
         console.error('Error loading step data:', error);
         document.getElementById('year-metric').textContent = 'Error loading data';
@@ -310,40 +349,57 @@
       }
     }
 
-    function createButton(label, onClick) {
+    function createButton(label, year, page = null) {
       const button = document.createElement('button');
       button.type = 'button';
       button.textContent = label;
-      button.addEventListener('click', () => {
-        markCurrent(button);
-        onClick();
-      });
+      button.dataset.view = viewName(year, page);
+      button.addEventListener('click', () => show(year, page));
       return button;
+    }
+
+    function viewName(year, page) {
+      return page ? page.file : String(year);
     }
 
     function createTabs() {
       YEARS.forEach(year => {
         const tab = document.createElement('div');
         tab.className = 'year-tab';
-        tab.appendChild(createButton(year, () => showYear(year)));
+        tab.dataset.year = year;
+        tab.appendChild(createButton(year, year));
         if (SUBPAGES[year]) {
           const submenu = document.createElement('div');
           submenu.className = 'submenu';
-          SUBPAGES[year].forEach(page => {
-            submenu.appendChild(createButton(page.label, () => showSubpage(page)));
-          });
+          SUBPAGES[year].forEach(page => submenu.appendChild(createButton(page.label, year, page)));
           tab.appendChild(submenu);
         }
         document.getElementById('year-tabs').appendChild(tab);
       });
     }
 
-    function markCurrent(button) {
-      document.querySelectorAll('#year-tabs button').forEach(b => b.removeAttribute('aria-current'));
-      button.setAttribute('aria-current', 'page');
-      const open = button.closest('.year-tab');
-      document.querySelectorAll('.year-tab').forEach(tab => tab.classList.toggle('active', tab === open));
+    // Show a year's steps, or one of its extra pages
+    function show(year, page = null) {
+      const subtabs = document.getElementById('subtabs');
+      if (subtabs.dataset.year !== String(year)) {
+        subtabs.dataset.year = year;
+        subtabs.replaceChildren(...(SUBPAGES[year] ? [
+          createButton('Steps', year),
+          ...SUBPAGES[year].map(p => createButton(p.label, year, p))
+        ] : []));
+      }
+
+      document.querySelectorAll('.year-tab').forEach(tab => {
+        tab.classList.toggle('active', tab.dataset.year === String(year));
+      });
+      document.querySelectorAll('button[data-view]').forEach(button => {
+        if (button.dataset.view === viewName(year, page)) button.setAttribute('aria-current', 'page');
+        else button.removeAttribute('aria-current');
+      });
       fitSubmenus();
+
+      if (page) showSubpage(page);
+      else showYear(year);
     }
 
     // Submenus line up with the left of their year, unless that runs off the screen
@@ -371,7 +427,7 @@
       if (subpage.dataset.file === page.file) return;
       subpage.textContent = 'Loading...';
       try {
-        const response = await fetch(page.file);
+        const response = await fetchLatest(page.file);
         if (!response.ok) throw new Error(`${page.file}: ${response.status}`);
         subpage.innerHTML = await response.text();
         subpage.dataset.file = page.file;
