@@ -135,6 +135,14 @@
       padding-bottom: 0.3rem;
       white-space: nowrap;
     }
+    /* Room for stars, which take no width so the digits stay aligned */
+    #subpage tr > :not(:first-child) {
+      padding-right: 1.4rem;
+    }
+    #subpage .stars {
+      display: inline-block;
+      width: 0;
+    }
     #subpage .se td {
       color: #666;
       padding-top: 0;

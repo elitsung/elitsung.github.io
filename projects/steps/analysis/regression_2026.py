@@ -73,6 +73,10 @@ def num(x, d=0):
     return f"{x:,.{d}f}".replace("-", "\u2212")
 
 
+def stars(p):
+    return f'<span class="stars">{"*" * sum(p < cut for cut in (0.1, 0.05, 0.01))}</span>'
+
+
 def pval(p):
     return "&lt;0.001" if p < 0.001 else f"{p:.3f}"
 
@@ -90,7 +94,7 @@ def row(label, cells, cls=""):
 terms = [(d, f"C(dow)[T.{i}]") for i, d in enumerate(DAYS, 1)] + [("Holiday", "holiday")]
 body = []
 for label, term in terms:
-    body.append(row(label, [num(m.params[term]) for m in models]))
+    body.append(row(label, [num(m.params[term]) + stars(m.pvalues[term]) for m in models]))
     body.append(row("", [f"({num(m.bse[term])})" for m in models], "se"))
 joint = ", ".join(f"C(dow)[T.{i}] = 0" for i in range(1, 7))
 stats = [
@@ -114,7 +118,7 @@ html = f"""<h1>Regression Analysis, 2026</h1>
   </tbody>
 </table>
 <div class="notes">
-  <p>OLS with HC3 standard errors in parentheses. Day-of-week coefficients are relative to Monday. Holidays are the 11 US federal holidays.</p>
+  <p>OLS with HC3 standard errors in parentheses. Day-of-week coefficients are relative to Monday. Holidays are the 11 US federal holidays. * <i>p</i> &lt; 0.10, ** <i>p</i> &lt; 0.05, *** <i>p</i> &lt; 0.01.</p>
   <p>The cutoff is the date that best splits the year into two average step levels, controlling for day of week. Steps drop on {day(df.date[k])} (90% interval: {day(lo)} to {day(hi)}), from {num(y[:k].mean())} a day to {num(y[k:].mean())}.</p>
   <p>The holiday estimate in the second column rests on {int(early.holiday.sum())} days, one of them {day(top.date)} at {num(top.steps)} steps. Without that day it is {num(without_top.params["holiday"])} ({num(without_top.bse["holiday"])}).</p>
 </div>
