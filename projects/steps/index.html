@@ -51,6 +51,9 @@
       font-size: 1.2rem;
       margin: 0.5rem 0;
     }
+    .metric:empty {
+      display: none;
+    }
     .week-subtitle {
       font-size: 0.9rem;
       color: #666;
@@ -251,6 +254,8 @@
 
   <div id="main-content" role="tabpanel">
     <div class="metric" id="year-metric">Loading...</div>
+    <div class="metric" id="average-metric"></div>
+    <div class="metric" id="needed-metric"></div>
     <div class="metric" id="month-metric">Loading...</div>
     <div class="metric" id="week-metric">Loading...</div>
 
@@ -604,8 +609,9 @@
       const yearData = dataByYear[year];
       const isCurrentYear = year === now.getFullYear();
 
-      document.getElementById('month-metric').innerHTML = '';
-      document.getElementById('week-metric').innerHTML = '';
+      ['average', 'needed', 'month', 'week'].forEach(name => {
+        document.getElementById(`${name}-metric`).innerHTML = '';
+      });
 
       if (yearData.length === 0) {
         document.getElementById('year-metric').textContent = `No steps logged for ${year} yet`;
@@ -613,6 +619,18 @@
         const latest = yearData.reduce((a, b) => (b.date > a.date ? b : a));
         displayMetric('year-metric', `Step Deficit in ${year}`, balance(yearData), null,
           isCurrentYear ? latest.steps - DAILY_GOAL : null);
+
+        const average = DAILY_GOAL + balance(yearData) / yearData.length;
+        document.getElementById('average-metric').textContent =
+          `Average daily steps in ${year}: ${Math.round(average).toLocaleString()}`;
+
+        // Average over the days after the latest entry that would bring the year to goal
+        const daysLeft = Math.round((new Date(year, 11, 31) - latest.date) / 86400000);
+        if (isCurrentYear && daysLeft > 0) {
+          const needed = Math.max(0, Math.ceil(DAILY_GOAL - balance(yearData) / daysLeft));
+          document.getElementById('needed-metric').textContent =
+            `Average needed from here to reach ${DAILY_GOAL.toLocaleString()} for ${year}: ${needed.toLocaleString()}`;
+        }
       }
 
       // Month and week only make sense for the year in progress
