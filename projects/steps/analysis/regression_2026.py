@@ -2,6 +2,12 @@
 
 Run from any folder: python regression_2026.py
 Needs numpy, pandas and statsmodels. Writes ../regression_2026.html.
+
+Also needs covariates_2026.csv in this folder, which is kept out of git because it
+says where I was each day. Columns: date, location (Bay Area, Carbondale or Other),
+high_f and precip_mm. Locations come from flights, with each travel day given to the
+place where I spent more of it. Weather is for that day's location, from Open-Meteo's
+historical archive.
 """
 from pathlib import Path
 
@@ -9,8 +15,8 @@ import numpy as np
 import pandas as pd
 import statsmodels.formula.api as smf
 
-STEPS = Path(__file__).resolve().parent.parent
-FORMULA = "steps ~ C(dow) + holiday + C(month)"
+HERE = Path(__file__).resolve().parent
+STEPS = HERE.parent
 DAYS = ["Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
 
 # The 11 US federal holidays, on their calendar dates
@@ -24,7 +30,12 @@ df["dow"] = df.date.dt.dayofweek  # Monday = 0, the omitted day
 df["month"] = df.date.dt.month
 df["holiday"] = df.date.isin(HOLIDAYS).astype(int)
 n = len(df)
-assert n == 365 and df.holiday.sum() == 11
+df = df.merge(pd.read_csv(HERE / "covariates_2026.csv", parse_dates=["date"]), on="date")
+df["carbondale"] = (df.location == "Carbondale").astype(int)
+df["other"] = (df.location == "Other").astype(int)
+df["wet"] = (df.precip_mm >= 1).astype(int)
+df["high10"] = df.high_f / 10
+assert len(df) == n == 365 and df.holiday.sum() == 11 and df.notna().all().all()
 
 
 # --- Cutoff: the single break in mean steps that minimizes the sum of squared
@@ -57,8 +68,13 @@ lo, hi = (df.date[int(q)] for q in np.percentile(draws, [5, 95]))
 
 # --- Regressions, with HC3 standard errors. Newey-West errors over-reject badly
 # in the short sample (about 20% of the time at the 5% level in simulations).
-def fit(data):
-    return smf.ols(FORMULA, data).fit(cov_type="HC3", use_t=True)
+CONTROLS = ["holiday", "carbondale", "other", "wet", "high10"]
+
+
+def fit(data, controls=CONTROLS):
+    used = [c for c in controls if data[c].nunique() > 1]  # no Carbondale days before the cutoff
+    formula = "steps ~ C(dow) + C(month) + " + " + ".join(used)
+    return smf.ols(formula, data).fit(cov_type="HC3", use_t=True)
 
 
 early = df[df.date <= cutoff]
@@ -66,6 +82,11 @@ models = [fit(df), fit(early)]
 samples = [df, early]
 top = early.loc[early[early.holiday == 1].steps.idxmax()]
 without_top = fit(early[early.date != top.date])
+no_temp = [fit(s, CONTROLS[:-1]) for s in samples]
+trips = (df.location.ne("Bay Area") & df.location.ne(df.location.shift())).sum()
+other = df[df.other == 1]
+assert other.date.diff().dt.days.iloc[1:].eq(1).all()  # one trip
+assert other.high_f.max() < df[df.location == "Bay Area"].high_f.min()
 
 
 # --- Table
@@ -91,11 +112,17 @@ def row(label, cells, cls=""):
     return f'    <tr{attr}><th scope="row">{label}</th>{tds}</tr>'
 
 
-terms = [(d, f"C(dow)[T.{i}]") for i, d in enumerate(DAYS, 1)] + [("Holiday", "holiday")]
+terms = [(d, f"C(dow)[T.{i}]") for i, d in enumerate(DAYS, 1)] + [
+    ("Holiday", "holiday"),
+    ("Location: Carbondale", "carbondale"),
+    ("Location: Other", "other"),
+    ("Rain or snow", "wet"),
+    ("High temp. (10\u00b0F)", "high10"),
+]
 body = []
 for label, term in terms:
-    body.append(row(label, [num(m.params[term]) + stars(m.pvalues[term]) for m in models]))
-    body.append(row("", [f"({num(m.bse[term])})" for m in models], "se"))
+    body.append(row(label, [num(m.params[term]) + stars(m.pvalues[term]) if term in m.params else "\u2013" for m in models]))
+    body.append(row("", [f"({num(m.bse[term])})" if term in m.params else "" for m in models], "se"))
 joint = ", ".join(f"C(dow)[T.{i}] = 0" for i in range(1, 7))
 stats = [
     row("Month fixed effects", ["Yes", "Yes"], "rule"),
@@ -104,6 +131,7 @@ stats = [
     row("<i>R</i>\u00b2", [num(m.rsquared, 2) for m in models]),
     row("Adjusted <i>R</i>\u00b2", [num(m.rsquared_adj, 2) for m in models]),
     row("Holidays in sample", [int(s.holiday.sum()) for s in samples]),
+    row("Carbondale / Other days", [f"{s.carbondale.sum()} / {s.other.sum()}" for s in samples]),
     row("Days", [len(s) for s in samples]),
 ]
 nl = "\n"
@@ -118,9 +146,11 @@ html = f"""<h1>Regression Analysis, 2026</h1>
   </tbody>
 </table>
 <div class="notes">
-  <p>OLS with HC3 standard errors in parentheses. Day-of-week coefficients are relative to Monday. Holidays are the 11 US federal holidays. * <i>p</i> &lt; 0.10, ** <i>p</i> &lt; 0.05, *** <i>p</i> &lt; 0.01.</p>
+  <p>OLS with HC3 standard errors in parentheses. Days of the week are relative to Monday, and locations to the Bay Area. Holidays are the 11 US federal holidays. * <i>p</i> &lt; 0.10, ** <i>p</i> &lt; 0.05, *** <i>p</i> &lt; 0.01.</p>
   <p>The cutoff is the date that best splits the year into two average step levels, controlling for day of week. Steps drop on {day(df.date[k])} (90% interval: {day(lo)} to {day(hi)}), from {num(y[:k].mean())} a day to {num(y[k:].mean())}.</p>
   <p>The holiday estimate in the second column rests on {int(early.holiday.sum())} days, one of them {day(top.date)} at {num(top.steps)} steps. Without that day it is {num(without_top.params["holiday"])} ({num(without_top.bse["holiday"])}).</p>
+  <p>Locations come from flights, so trips by car or train count as Bay Area. Weather is for wherever I was that day, from <a href="https://open-meteo.com/">Open-Meteo</a>. A rain or snow day has at least 1 mm.</p>
+  <p>The location estimates come from only {trips} trips, so their standard errors are probably too small. Other is a single trip that was colder than every Bay Area day, so its estimate depends on the temperature control. Without temperature it is {num(no_temp[0].params["other"])} ({num(no_temp[0].bse["other"])}) for the full year and {num(no_temp[1].params["other"])} ({num(no_temp[1].bse["other"])}) through {cutoff:%b} {cutoff.day}.</p>
 </div>
 """
 (STEPS / "regression_2026.html").write_text(html)
