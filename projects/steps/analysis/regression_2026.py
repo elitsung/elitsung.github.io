@@ -114,10 +114,12 @@ def row(label, cells, cls=""):
 
 # None marks an omitted category, shown for reference
 terms = [("Monday", None)] + [(d, f"C(dow)[T.{i}]") for i, d in enumerate(DAYS, 1)] + [
+    ("Non-holiday", None),
     ("Holiday", "holiday"),
     ("Location: Bay Area", None),
     ("Location: Carbondale", "carbondale"),
     ("Location: Other", "other"),
+    ("Dry day", None),
     ("Rain or snow", "wet"),
     ("High temp. (10\u00b0F)", "high10"),
 ]
@@ -151,7 +153,7 @@ html = f"""<h1>Regression Analysis, 2026</h1>
   </tbody>
 </table>
 <div class="notes">
-  <p>OLS with HC3 standard errors in parentheses. Monday and the Bay Area are the omitted categories, so the other days and locations are relative to them. Holidays are the 11 US federal holidays. * <i>p</i> &lt; 0.10, ** <i>p</i> &lt; 0.05, *** <i>p</i> &lt; 0.01.</p>
+  <p>OLS with HC3 standard errors in parentheses. Each estimate is relative to its omitted category: Monday, non-holidays, the Bay Area or dry days. Holidays are the 11 US federal holidays. * <i>p</i> &lt; 0.10, ** <i>p</i> &lt; 0.05, *** <i>p</i> &lt; 0.01.</p>
   <p>The cutoff is the date that best splits the year into two average step levels, controlling for day of week. Steps drop on {day(df.date[k])} (90% interval: {day(lo)} to {day(hi)}), from {num(y[:k].mean())} a day to {num(y[k:].mean())}.</p>
   <p>The holiday estimate in the second column rests on {int(early.holiday.sum())} days, one of them {day(top.date)} at {num(top.steps)} steps. Without that day it is {num(without_top.params["holiday"])} ({num(without_top.bse["holiday"])}).</p>
   <p>Locations come from flights, so trips by car or train count as Bay Area. Weather is for wherever I was that day, from <a href="https://open-meteo.com/">Open-Meteo</a>. A rain or snow day has at least 1 mm.</p>

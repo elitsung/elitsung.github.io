@@ -18,6 +18,7 @@
     <tr class="se"><th scope="row"></th><td>(805)</td><td>(2,467)</td></tr>
     <tr><th scope="row">Sunday</th><td>390<span class="stars"></span></td><td>−1,691<span class="stars"></span></td></tr>
     <tr class="se"><th scope="row"></th><td>(759)</td><td>(2,316)</td></tr>
+    <tr class="omitted"><th scope="row">Non-holiday</th><td>omitted</td><td>omitted</td></tr>
     <tr><th scope="row">Holiday</th><td>1,179<span class="stars"></span></td><td>2,342<span class="stars"></span></td></tr>
     <tr class="se"><th scope="row"></th><td>(1,755)</td><td>(8,379)</td></tr>
     <tr class="omitted"><th scope="row">Location: Bay Area</th><td>omitted</td><td>omitted</td></tr>
@@ -25,6 +26,7 @@
     <tr class="se"><th scope="row"></th><td>(695)</td><td></td></tr>
     <tr><th scope="row">Location: Other</th><td>4,648<span class="stars">**</span></td><td>8,854<span class="stars">*</span></td></tr>
     <tr class="se"><th scope="row"></th><td>(2,341)</td><td>(4,460)</td></tr>
+    <tr class="omitted"><th scope="row">Dry day</th><td>omitted</td><td>omitted</td></tr>
     <tr><th scope="row">Rain or snow</th><td>342<span class="stars"></span></td><td>−66<span class="stars"></span></td></tr>
     <tr class="se"><th scope="row"></th><td>(569)</td><td>(1,634)</td></tr>
     <tr><th scope="row">High temp. (10°F)</th><td>253<span class="stars"></span></td><td>1,227<span class="stars"></span></td></tr>
@@ -40,7 +42,7 @@
   </tbody>
 </table>
 <div class="notes">
-  <p>OLS with HC3 standard errors in parentheses. Monday and the Bay Area are the omitted categories, so the other days and locations are relative to them. Holidays are the 11 US federal holidays. * <i>p</i> &lt; 0.10, ** <i>p</i> &lt; 0.05, *** <i>p</i> &lt; 0.01.</p>
+  <p>OLS with HC3 standard errors in parentheses. Each estimate is relative to its omitted category: Monday, non-holidays, the Bay Area or dry days. Holidays are the 11 US federal holidays. * <i>p</i> &lt; 0.10, ** <i>p</i> &lt; 0.05, *** <i>p</i> &lt; 0.01.</p>
   <p>The cutoff is the date that best splits the year into two average step levels, controlling for day of week. Steps drop on April 8 (90% interval: April 1 to April 21), from 8,443 a day to 4,410.</p>
   <p>The holiday estimate in the second column rests on 3 days, one of them January 19 at 24,921 steps. Without that day it is −4,313 (2,473).</p>
   <p>Locations come from flights, so trips by car or train count as Bay Area. Weather is for wherever I was that day, from <a href="https://open-meteo.com/">Open-Meteo</a>. A rain or snow day has at least 1 mm.</p>
