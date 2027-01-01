@@ -280,6 +280,11 @@
     const dataByYear = {};
     let chart = null;
 
+    // GitHub Pages lets browsers reuse files for 10 minutes; always check for a newer one
+    function fetchLatest(file) {
+      return fetch(file, { cache: 'no-cache' });
+    }
+
     function parseSteps(text) {
       // Parse CSV (skip header)
       return text.trim().split('\n').slice(1).map(line => {
@@ -296,7 +301,7 @@
     async function loadStepData() {
       try {
         await Promise.all(YEARS.map(async year => {
-          const response = await fetch(`steps_${year}.csv`);
+          const response = await fetchLatest(`steps_${year}.csv`);
           if (!response.ok) throw new Error(`steps_${year}.csv: ${response.status}`);
           dataByYear[year] = parseSteps(await response.text());
         }));
@@ -371,7 +376,7 @@
       if (subpage.dataset.file === page.file) return;
       subpage.textContent = 'Loading...';
       try {
-        const response = await fetch(page.file);
+        const response = await fetchLatest(page.file);
         if (!response.ok) throw new Error(`${page.file}: ${response.status}`);
         subpage.innerHTML = await response.text();
         subpage.dataset.file = page.file;
